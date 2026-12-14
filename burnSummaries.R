@@ -7,7 +7,7 @@ defineModule(sim, list(
            comment = c(ORCID = "0000-0001-7146-8135"))
   ),
   childModules = character(0),
-  version = list(burnSummaries = "2.0.1.9005"),
+  version = list(burnSummaries = "2.0.1.9006"),
   timeframe = as.POSIXlt(c(NA, NA)),
   timeunit = "year",
   citation = list("citation.bib"),
@@ -27,8 +27,9 @@ defineModule(sim, list(
                   "PredictiveEcology/forestInputs@development (>= 0.0.1.9005)",
                   ## filter_fire_records(): the observed fires of `fireCauses`, without prescribed burns (9012);
                   ## 0.1.2: documents that load_nbac_polys() keeps NFIREID, which groups split NBAC fires;
-                  ## 0.1.2.9002: fire_size_histogram(count_col =) draws the histograms from counts of fires by size
-                  "FOR-CAST/fireregimetools@main (>= 0.1.2.9002)",
+                  ## 0.1.2.9002: fire_size_histogram(count_col =) draws the histograms from counts of fires by size;
+                  ## 0.1.2.9003: fetch_nfdb_polys(pre1972_dest =) caches the pre-1972 polygons under inputPath
+                  "FOR-CAST/fireregimetools@main (>= 0.1.2.9003)",
                   ## hexbin: ggplot2::geom_hex() needs it (a ggplot2 Suggests, so not installed with it)
                   "ggplot2", "ggspatial", "googledrive", "hexbin", "patchwork",
                   "ragg", "reproducible", "sf",
@@ -52,7 +53,9 @@ defineModule(sim, list(
     defineParameter("historicYears", "integer", c(NA_integer_, NA_integer_), NA, NA,
                     paste("(multi mode) first and last year of the observed fire record used for the historic",
                           "mean annual burn map and the observed row of the fire regime table, e.g.",
-                          "`c(1985L, 2024L)`. `NA` (the default) uses every year the record holds.")),
+                          "`c(1985L, 2024L)`. `NA` (the default) uses every year the record holds; a downloaded",
+                          "record then starts in 1972, as the NFDB polygons before 1972 are downloaded only for a",
+                          "window that starts before then.")),
     defineParameter("mode", "character", "single", NA, NA,
                     paste("use 'single' to run part of a simulation;",
                           "use 'multi' to run as part of postprocessing multiple runs.")),
@@ -441,6 +444,7 @@ InitMulti <- function(sim) {
   ## cells: flammable, inside `studyArea`, with a fire return interval (see burnableCells()).
   burnable <- burnableCells(flammableMap, sim$studyArea, sim$fireReturnInterval)
 
+  hy <- P(sim)$historicYears
   firePolys <- if (exists("firePolys", envir(sim))) {
     ## polygons supplied on the simList: use them rather than re-fetching, repaired, projected and
     ## cropped to the grid as the download is. rasterize() counts no cell of a polygon in another CRS,
@@ -471,15 +475,25 @@ InitMulti <- function(sim) {
     ## still returned the full feature count (the .shx index was intact), so these historic
     ## summaries were once built from ~30% of the record with nothing failing.
     ## fire_years is left at its default (NULL): keep every year the records contain.
+    ## The NFDB polygons before 1972 are a separate archive, of perimeters mapped mostly from the air,
+    ## which overestimate area burned; fireregimetools fetches it only when asked. It is asked for
+    ## only when `historicYears` is set and reaches a year the backfill takes from it, so a run that
+    ## leaves the window unset keeps an observed record that starts in 1972. It is cached under the
+    ## input folder, beside the 1972-onward archive.
+    pre1972 <- !anyNA(hy) && hy[1] < min(P(sim)$nbacStartYear, 1972L)
     nbac <- fireregimetools::fetch_nbac_polys(flammableMap, dest = dst)
-    nfdb <- fireregimetools::fetch_nfdb_polys(flammableMap, dest = dst)
+    nfdb <- fireregimetools::fetch_nfdb_polys(
+      flammableMap,
+      dest = dst,
+      include_pre1972 = pre1972,
+      pre1972_dest = file.path(dst, "NFDB_poly_pre1972")
+    )
 
     historicFirePolys(nbac, nfdb, nbacStartYear = P(sim)$nbacStartYear, fireCauses = P(sim)$fireCauses)
   }
 
   ## the `historicYears` window, and no undated fire (`YEAR` 0, -9999 or missing; historicFirePolys()
   ## already drops these from the downloaded record, but supplied polygons may hold them)
-  hy <- P(sim)$historicYears
   undated <- sum(!(firePolys$YEAR > 0), na.rm = TRUE) + sum(is.na(firePolys$YEAR))
   if (undated > 0L) message(sprintf("  %d fire polygon(s) with no year left out of the observed record", undated))
   firePolys <- firePolys[which(firePolys$YEAR > 0 & (anyNA(hy) | (firePolys$YEAR >= hy[1] & firePolys$YEAR <= hy[2]))), ]
