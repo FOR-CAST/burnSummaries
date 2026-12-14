@@ -29,7 +29,8 @@ defineModule(sim, list(
                   ## 0.1.2: documents that load_nbac_polys() keeps NFIREID, which groups split NBAC fires;
                   ## 0.1.2.9002: fire_size_histogram(count_col =) draws the histograms from counts of fires by size
                   "FOR-CAST/fireregimetools@main (>= 0.1.2.9002)",
-                  "ggplot2", "ggspatial", "googledrive", "patchwork",
+                  ## hexbin: ggplot2::geom_hex() needs it (a ggplot2 Suggests, so not installed with it)
+                  "ggplot2", "ggspatial", "googledrive", "hexbin", "patchwork",
                   "ragg", "reproducible", "sf",
                   ## dirnamesFromSet() (bare-number replicate folders), resolveSimYears(), padYears();
                   ## 3.2.1.9077: dirnamesFromSet() named by replicate id, repFiles(), tagReplicate()

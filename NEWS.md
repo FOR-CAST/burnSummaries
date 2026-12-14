@@ -18,6 +18,8 @@
   10.6 GiB in 164-172 s with 2.0.1.9004 (two runs each); 78 million fires at 20.9-22.6 GiB in 440-480 s (three runs),
   against 373 GiB and 72 minutes with 2.0.1. What remains is mostly the observed fire record read in `init`, which
   does not grow with the simulated fires.
+* `reqdPkgs` names hexbin (2.0.1.9005). The expected-against-simulated fire-size figure uses `ggplot2::geom_hex()`,
+  which needs hexbin, and ggplot2 only suggests it, so a library without hexbin failed to draw that figure.
 * `simulatedFireRegime()` and `checkBurnTotals()` make one pass over the fires instead of one per replicate, and
   `firesFromPieces()` takes `copy = FALSE` to convert a table it is given in place.
 * The block table (`burnSummaries_fireBlocks.csv`) is built in one grouped pass over the fires (2.0.1.9004). The table is
