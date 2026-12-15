@@ -3,7 +3,12 @@
 * `summaryPeriod` and `regimePeriod` with one year set stop too (2.0.1.9007), as do values that are not two whole
   years. Each was read as unset, so the default period was used: the last 30% of the run for `summaryPeriod`
   (on a run shorter than 1000 years with a message that it was not set), the whole run for `regimePeriod`.
-  `regimePeriod` is checked at the start of multi mode, with `historicYears`, not when the summaries are made.
+  `regimePeriod`'s form is checked at the start of multi mode, with `historicYears`; whether it lies within the
+  simulation times, when the summaries are made.
+  A period whose first year comes after its last now stops with a message that says so: a reversed
+  `summaryPeriod` failed later with R's "wrong sign in 'by' argument", and a reversed `regimePeriod`, or one
+  whose years are equal, was reported as outside the simulation times. The errors for a period outside the
+  simulation times now begin with "burnSummaries:", as the module's other parameter checks do.
 * Multi mode stops on an observed-record window it cannot use (2.0.1.9007), before it reads any file: a
   `historicYears` with one year set, which was read as unset so the record took every year; one whose first year
   comes after its last, which gave a record with no fire; and an `nbacStartYear` of `NA`, which left the record

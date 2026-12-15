@@ -143,15 +143,16 @@ test_that("historicYears sets the record on the burnable cells: its fires and it
 })
 
 test_that("multi mode stops on a window with one year set, a reversed window, or an NA boundary", {
-  ## and on a regime period with one year set, before the burn maps are read rather than at the summaries
-  ## each was read without a word through 2.0.1.9006: one year set as no window, a reversed window as a
-  ## record with no fire, and an `NA` boundary as a record with no fire on either side of it
+  ## and on a regime period with one year set or reversed, before the burn maps are read rather than at the
+  ## summaries. Each was read without a word through 2.0.1.9006: one year set as no window, a reversed window as
+  ## a record with no fire, and an `NA` boundary as a record with no fire on either side of it
   objs <- list(studyArea = domainStudyArea(), fireReturnInterval = domainFRI())
   bad <- list(
     halfSet = list(list(historicYears = c(1971L, NA)), "one year set"),
     reversed = list(list(historicYears = c(2010L, 1971L)), "first year comes after the last"),
     naBoundary = list(list(nbacStartYear = NA_integer_), "`nbacStartYear` must be one whole year"),
-    halfRegime = list(list(regimePeriod = c(2L, NA)), "`regimePeriod` has one year set")
+    halfRegime = list(list(regimePeriod = c(2L, NA)), "`regimePeriod` has one year set"),
+    reversedRegime = list(list(regimePeriod = c(5L, 2L)), "`regimePeriod` runs from 5 to 2")
   )
   for (nm in names(bad)) {
     out <- file.path(testPaths$outputPath, paste0("multi-bad-", nm)) ## runMultiDomain() writes its inputs here

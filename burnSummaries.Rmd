@@ -233,6 +233,7 @@ Table \@ref(tab:moduleParams-burnSummaries) lists the parameters.
 `summaryPeriod` and `summaryInterval` set the years in which time since fire is saved and the length of the blocks in the fire tables; with `summaryPeriod` unset, the summaries cover the last 30% of the run (years 700 to 1000 of a run of 1000 years or more).
 In multi mode, `reps` lists the replicates, `simTimes` gives the start and end of their runs, `regimePeriod` limits the years of the simulated fire regime, and `historicYears` limits the years of the observed record.
 `summaryPeriod`, `regimePeriod` and `historicYears` each take both years or neither: one year set alone stops the run.
+So does a first year after the last, and for `regimePeriod` a first year equal to the last, since the regime counts the fires in the years after the first.
 
 
 ```{r moduleParams-burnSummaries, echo = FALSE, eval = TRUE, message = FALSE, warning = FALSE}

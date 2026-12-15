@@ -1,7 +1,7 @@
 ## Checks that turn a silent loss into an error or a warning: a single-mode run that cannot tell its
 ## replicate, a fire whose year is not a number, areas on a grid that is not in metres, fire sizes that
 ## do not add up to the burns on the burn map, an observed-record window or boundary it cannot use, and a
-## summary or regime period with one year set.
+## summary or regime period with one year set, reversed, or outside the run.
 
 test_that("the replicate comes from `.rep`, else `reps` when it names one, else the last repNN in the path", {
   expect_identical(repIDFromRun(5L, 3L, "/out/rep07"), 5L)
@@ -91,4 +91,21 @@ test_that("summaryPeriod and regimePeriod are both years or neither", {
   expect_identical(resolveRegimePeriod(NA, c(0L, 1000L)), c(0L, 1000L))
   expect_identical(resolveRegimePeriod(c(700, 1000), c(0L, 1000L)), c(700L, 1000L))
   expect_identical(resolveSummaryPeriod(c(NA_integer_, NA_integer_), start = 0, end = 1000), c(700L, 1000L))
+})
+
+test_that("a reversed summaryPeriod or regimePeriod stops with a message that says so", {
+  ## through 2.0.1.9006 a reversed summaryPeriod failed later in seq() ("wrong sign in 'by' argument"), and a
+  ## reversed regimePeriod was reported as outside the simulation times
+  expect_error(resolveSummaryPeriod(c(1000L, 700L), start = 0, end = 1000),
+               "burnSummaries: `summaryPeriod` runs from 1000 to 700: the first year comes after the last")
+  expect_error(resolveRegimePeriod(c(1000L, 700L), c(0L, 1000L)),
+               "burnSummaries: `regimePeriod` runs from 1000 to 700: the first year must come before the last")
+  ## the regime counts fires in the years after the first, so equal years hold none; one summary time is fine
+  expect_error(resolveRegimePeriod(c(700L, 700L), c(0L, 1000L)), "must come before the last")
+  expect_identical(resolveSummaryPeriod(c(700L, 700L), start = 0, end = 1000), c(700L, 700L))
+  ## a period outside the run says so, with the module's prefix
+  expect_error(resolveSummaryPeriod(c(700L, 1100L), start = 0, end = 1000),
+               "burnSummaries: `summaryPeriod` \\(700 to 1100\\) is outside the simulation times 0 to 1000")
+  expect_error(resolveRegimePeriod(c(700L, 1100L), c(0L, 1000L)),
+               "burnSummaries: `regimePeriod` \\(700 to 1100\\) is not within the simulation times 0 to 1000")
 })
