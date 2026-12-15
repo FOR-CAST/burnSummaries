@@ -132,6 +132,7 @@ It runs in one of two modes (parameter `mode`):
 The observed record is the National Burned Area Composite (NBAC) perimeters from `nbacStartYear` (1972) on, and the National Fire Database (NFDB) polygons for earlier years.
 The NFDB polygons before 1972 are a separate archive, of perimeters mapped mostly from the air, which overestimate area burned.
 They are downloaded, into `NFDB_poly_pre1972` in the input folder, only when `historicYears` is set and starts before 1972 (and before `nbacStartYear`); with `historicYears` unset, the observed record starts in 1972.
+That holds for the current NFDB release, which is split by year: a release that is not, such as `NFDB_poly_20210707`, holds the years before 1972 itself, and a window that starts before 1972 stops beside it rather than count those fires twice.
 
 ### Fire-regime metrics
 

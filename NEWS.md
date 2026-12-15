@@ -5,6 +5,9 @@
   comes after its last, which gave a record with no fire; and an `nbacStartYear` of `NA`, which left the record
   empty. The error says which. A window left unset, all `NA`, is unchanged, and supplied `firePolys`, which do not
   use `nbacStartYear`, are not checked for it.
+* `reqdPkgs` needs fireregimetools 0.1.2.9004 (2.0.1.9007), which stops rather than count the fires before 1972
+  twice when the input folder holds an NFDB release that is not split by year, such as `NFDB_poly_20210707`: a
+  `historicYears` window from before 1972 fetches the pre-1972 polygons beside it.
 * Multi mode can include the NFDB polygons before 1972 in the observed fire record again (2.0.1.9006): they are
   downloaded when `historicYears` is set and starts before 1972 (and before `nbacStartYear`). They are a separate
   archive, which `fireregimetools::fetch_nfdb_polys()` fetches only with `include_pre1972 = TRUE`; since 1.0.2 the

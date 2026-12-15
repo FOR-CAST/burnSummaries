@@ -28,8 +28,9 @@ defineModule(sim, list(
                   ## filter_fire_records(): the observed fires of `fireCauses`, without prescribed burns (9012);
                   ## 0.1.2: documents that load_nbac_polys() keeps NFIREID, which groups split NBAC fires;
                   ## 0.1.2.9002: fire_size_histogram(count_col =) draws the histograms from counts of fires by size;
-                  ## 0.1.2.9003: fetch_nfdb_polys(pre1972_dest =) caches the pre-1972 polygons under inputPath
-                  "FOR-CAST/fireregimetools@main (>= 0.1.2.9003)",
+                  ## 0.1.2.9003: fetch_nfdb_polys(pre1972_dest =) caches the pre-1972 polygons under inputPath;
+                  ## 0.1.2.9004: and stops rather than add them to a release that already holds them
+                  "FOR-CAST/fireregimetools@main (>= 0.1.2.9004)",
                   ## hexbin: ggplot2::geom_hex() needs it (a ggplot2 Suggests, so not installed with it)
                   "ggplot2", "ggspatial", "googledrive", "hexbin", "patchwork",
                   "ragg", "reproducible", "sf",
@@ -54,9 +55,11 @@ defineModule(sim, list(
                     paste("(multi mode) first and last year of the observed fire record used for the historic",
                           "mean annual burn map and the observed row of the fire regime table, e.g.",
                           "`c(1985L, 2024L)`. `NA` (the default) uses every year the record holds; a downloaded",
-                          "record then starts in 1972, as the NFDB polygons before 1972 are downloaded only for a",
-                          "window that starts before then. Set both years or neither: one year alone, or a first year",
-                          "after the last, is an error.")),
+                          "record with the current split NFDB release then starts in 1972, as the NFDB polygons",
+                          "before 1972 are downloaded only for a window that starts before then. Such a window needs",
+                          "the current split release in the input folder: beside a release not split by year, such",
+                          "as `NFDB_poly_20210707`, the run stops. Set both years or neither: one year alone, or a",
+                          "first year after the last, is an error.")),
     defineParameter("mode", "character", "single", NA, NA,
                     paste("use 'single' to run part of a simulation;",
                           "use 'multi' to run as part of postprocessing multiple runs.")),
