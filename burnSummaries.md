@@ -27,7 +27,7 @@ always_allow_html: true
 
 (ref:percent) %
 
-[![module-version-Badge](figures/moduleVersionBadge.png)](https://github.com/FOR-CAST/burnSummaries/commit/b55963076cee53157f7b5b0e1c6ec778fd417e16)
+[![module-version-Badge](figures/moduleVersionBadge.png)](https://github.com/FOR-CAST/burnSummaries/commit/662355dcbdf98e1c5a8ad90852c79409662b03bd)
 
 [![Issues-badge](figures/issuesBadge.png)](https://github.com/PredictiveEcology/burnSummaries/issues)
 
