@@ -7,7 +7,7 @@ defineModule(sim, list(
            comment = c(ORCID = "0000-0001-7146-8135"))
   ),
   childModules = character(0),
-  version = list(burnSummaries = "2.0.1.9006"),
+  version = list(burnSummaries = "2.0.1.9007"),
   timeframe = as.POSIXlt(c(NA, NA)),
   timeunit = "year",
   citation = list("citation.bib"),
@@ -55,7 +55,8 @@ defineModule(sim, list(
                           "mean annual burn map and the observed row of the fire regime table, e.g.",
                           "`c(1985L, 2024L)`. `NA` (the default) uses every year the record holds; a downloaded",
                           "record then starts in 1972, as the NFDB polygons before 1972 are downloaded only for a",
-                          "window that starts before then.")),
+                          "window that starts before then. Set both years or neither: one year alone, or a first year",
+                          "after the last, is an error.")),
     defineParameter("mode", "character", "single", NA, NA,
                     paste("use 'single' to run part of a simulation;",
                           "use 'multi' to run as part of postprocessing multiple runs.")),
@@ -66,7 +67,8 @@ defineModule(sim, list(
                           "Values are the mean annual share of the cell's burnable area burned.")),
     defineParameter("nbacStartYear", "integer", 1972L, NA, NA,
                     paste("first year of the historic fire record (multi mode) taken from NBAC",
-                          "perimeters; earlier years come from NFDB polygons. NBAC begins in 1972.")),
+                          "perimeters; earlier years come from NFDB polygons. NBAC begins in 1972. `NA` is an error",
+                          "unless `firePolys` are supplied, which do not use it.")),
     defineParameter("regimePeriod", "integer", c(NA_integer_, NA_integer_), NA, NA,
                     paste("(multi mode) first and last simulation year the simulated rows of",
                           "`burnSummaries_fireRegime.csv` cover: fires in the years after the first up to and",
@@ -409,6 +411,11 @@ InitSingle <- function(sim) {
 }
 
 InitMulti <- function(sim) {
+  ## the observed record's window, and the boundary between its sources when it is downloaded (supplied
+  ## `firePolys` do not use it), checked before any file is read
+  hy <- checkHistoricYears(P(sim)$historicYears)
+  if (!exists("firePolys", envir(sim))) nbacStartYear <- checkNbacStartYear(P(sim)$nbacStartYear)
+
   ## check for necessary output files -----------------------------------------------
   mod$useOutputs <- NROW(sim$outputsDF) > 0
   mod$outputFiles <- if (mod$useOutputs) unique(sim$outputsDF$file)
@@ -444,7 +451,6 @@ InitMulti <- function(sim) {
   ## cells: flammable, inside `studyArea`, with a fire return interval (see burnableCells()).
   burnable <- burnableCells(flammableMap, sim$studyArea, sim$fireReturnInterval)
 
-  hy <- P(sim)$historicYears
   firePolys <- if (exists("firePolys", envir(sim))) {
     ## polygons supplied on the simList: use them rather than re-fetching, repaired, projected and
     ## cropped to the grid as the download is. rasterize() counts no cell of a polygon in another CRS,
@@ -480,7 +486,7 @@ InitMulti <- function(sim) {
     ## only when `historicYears` is set and reaches a year the backfill takes from it, so a run that
     ## leaves the window unset keeps an observed record that starts in 1972. It is cached under the
     ## input folder, beside the 1972-onward archive.
-    pre1972 <- !anyNA(hy) && hy[1] < min(P(sim)$nbacStartYear, 1972L)
+    pre1972 <- !anyNA(hy) && hy[1] < min(nbacStartYear, 1972L)
     nbac <- fireregimetools::fetch_nbac_polys(flammableMap, dest = dst)
     nfdb <- fireregimetools::fetch_nfdb_polys(
       flammableMap,
@@ -489,7 +495,7 @@ InitMulti <- function(sim) {
       pre1972_dest = file.path(dst, "NFDB_poly_pre1972")
     )
 
-    historicFirePolys(nbac, nfdb, nbacStartYear = P(sim)$nbacStartYear, fireCauses = P(sim)$fireCauses)
+    historicFirePolys(nbac, nfdb, nbacStartYear = nbacStartYear, fireCauses = P(sim)$fireCauses)
   }
 
   ## the `historicYears` window, and no undated fire (`YEAR` 0, -9999 or missing; historicFirePolys()
@@ -963,6 +969,47 @@ checkMetreGrid <- function(r) {
          ".")
   }
   invisible(r)
+}
+
+## `historicYears` as two whole years, first to last, or `c(NA, NA)` when it is unset (all `NA`, the
+## default). Through 2.0.1.9006 a window with one year set was read as unset, and one whose first year came
+## after its last was a record with no fire, both without a word; now each stops.
+checkHistoricYears <- function(historicYears) {
+  if (all(is.na(historicYears))) return(c(NA_integer_, NA_integer_))
+  shown <- paste(historicYears, collapse = ", ")
+  if (length(historicYears) != 2L) {
+    stop("burnSummaries: `historicYears` must be two years, the first and last of the observed record; it is ",
+         shown, ".")
+  }
+  if (anyNA(historicYears)) {
+    stop("burnSummaries: `historicYears` has one year set (", shown, "). Set both, or neither to use every ",
+         "year of the record.")
+  }
+  if (!all(isWholeYear(historicYears))) {
+    stop("burnSummaries: `historicYears` must be whole years; it is ", shown, ".")
+  }
+  if (historicYears[1] > historicYears[2]) {
+    stop("burnSummaries: `historicYears` runs from ", historicYears[1], " to ", historicYears[2],
+         ": the first year comes after the last.")
+  }
+  as.integer(historicYears)
+}
+
+## `nbacStartYear` as one whole year. Through 2.0.1.9006 an `NA` left the observed record empty: no NBAC
+## fire is on or after it, and no NFDB fire before it.
+checkNbacStartYear <- function(nbacStartYear) {
+  if (length(nbacStartYear) != 1L || !isWholeYear(nbacStartYear)) {
+    stop("burnSummaries: `nbacStartYear` must be one whole year, e.g. 1972, when NBAC begins; it is ",
+         if (length(nbacStartYear)) paste(nbacStartYear, collapse = ", ") else "empty", ".")
+  }
+  as.integer(nbacStartYear)
+}
+
+## Which of `x` are whole numbers that as.integer() keeps: not `NA`, infinite, fractional or out of the integer
+## range, any of which it would turn into `NA` (or truncate) and so back into an unset window or an empty record.
+isWholeYear <- function(x) {
+  if (!is.numeric(x)) return(rep(FALSE, length(x)))
+  !is.na(x) & is.finite(x) & x == round(x) & abs(x) <= .Machine$integer.max
 }
 
 ## One row per fire from the rows of `fireSizes`. LandMine (>= 1.0.13) records a fire that stalls in the

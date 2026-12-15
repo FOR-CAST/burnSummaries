@@ -141,9 +141,10 @@ test_that("the pre-1972 NFDB archive is fetched only for a window that starts be
     )
     which(hist > 0)
   }
-  ## unset, or half set (which the window treats as unset): the record starts in 1972
+  ## unset: the record starts in 1972
   expect_identical(burned(c(NA_integer_, NA_integer_)), 1L)
-  expect_identical(burned(c(1960L, NA_integer_)), 1L)
+  ## half set: stops before anything is fetched (checkHistoricYears())
+  expect_error(burned(c(1960L, NA_integer_)), "one year set")
   ## a window from before 1972 takes the 1965 fire
   expect_identical(burned(c(1960L, 1990L)), 1:2)
   expect_identical(burned(c(1972L, 1990L)), 1L)
@@ -151,7 +152,7 @@ test_that("the pre-1972 NFDB archive is fetched only for a window that starts be
   ## year from 1972 on is in the pre-1972 archive
   expect_identical(burned(c(1968L, 1990L), nbacStartYear = 1965L), 1L)
   expect_identical(burned(c(1975L, 1990L), nbacStartYear = 1980L), 1L)
-  expect_identical(asked, c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
+  expect_identical(asked, c(FALSE, TRUE, FALSE, FALSE, FALSE))
   ## cached beside the 1972-onward archive, in the input folder
   expect_identical(unique(basename(dests)), "NFDB_poly_pre1972")
   expect_identical(unique(normalizePath(dirname(dests))), normalizePath(testPaths$inputPath))

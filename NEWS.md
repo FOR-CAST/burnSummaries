@@ -1,5 +1,10 @@
 # burnSummaries (development version)
 
+* Multi mode stops on an observed-record window it cannot use (2.0.1.9007), before it reads any file: a
+  `historicYears` with one year set, which was read as unset so the record took every year; one whose first year
+  comes after its last, which gave a record with no fire; and an `nbacStartYear` of `NA`, which left the record
+  empty. The error says which. A window left unset, all `NA`, is unchanged, and supplied `firePolys`, which do not
+  use `nbacStartYear`, are not checked for it.
 * Multi mode can include the NFDB polygons before 1972 in the observed fire record again (2.0.1.9006): they are
   downloaded when `historicYears` is set and starts before 1972 (and before `nbacStartYear`). They are a separate
   archive, which `fireregimetools::fetch_nfdb_polys()` fetches only with `include_pre1972 = TRUE`; since 1.0.2 the

@@ -1,6 +1,6 @@
 ## Checks that turn a silent loss into an error or a warning: a single-mode run that cannot tell its
-## replicate, a fire whose year is not a number, areas on a grid that is not in metres, and fire sizes that
-## do not add up to the burns on the burn map.
+## replicate, a fire whose year is not a number, areas on a grid that is not in metres, fire sizes that
+## do not add up to the burns on the burn map, and an observed-record window or boundary it cannot use.
 
 test_that("the replicate comes from `.rep`, else `reps` when it names one, else the last repNN in the path", {
   expect_identical(repIDFromRun(5L, 3L, "/out/rep07"), 5L)
@@ -39,4 +39,34 @@ test_that("each replicate's fire sizes must add up to the burns on its burn map"
   expect_equal(out$burnMap, c(5, 6))
   ## burns on a replicate's map, and no fire sizes for it
   expect_warning(checkBurnTotals(fs, c(`1` = 5, `2` = 4, `3` = 2)), "3 \\(0 from fire sizes, 2 on the burn map\\)")
+})
+
+test_that("historicYears is both years or neither, the first not after the last", {
+  unset <- c(NA_integer_, NA_integer_)
+  expect_identical(checkHistoricYears(unset), unset)
+  expect_identical(checkHistoricYears(c(NA, NA)), unset)
+  expect_identical(checkHistoricYears(NA), unset)
+  expect_identical(checkHistoricYears(c(1985, 2024)), c(1985L, 2024L))
+  expect_identical(checkHistoricYears(c(1990L, 1990L)), c(1990L, 1990L))
+  expect_error(checkHistoricYears(c(1985L, NA)), "one year set \\(1985, NA\\)")
+  expect_error(checkHistoricYears(c(NA, 2024L)), "one year set")
+  expect_error(checkHistoricYears(c(2024L, 1985L)), "runs from 2024 to 1985: the first year comes after the last")
+  expect_error(checkHistoricYears(1985L), "must be two years")
+  expect_error(checkHistoricYears(c(1985L, 1990L, 2000L)), "must be two years")
+  expect_error(checkHistoricYears(c("1985", "2024")), "must be whole years")
+  expect_error(checkHistoricYears(c(1985.5, 2024)), "must be whole years")
+  ## as.integer() would make these NA, and so the window unset again
+  expect_error(checkHistoricYears(c(1985, Inf)), "must be whole years")
+  expect_error(checkHistoricYears(c(1985, 3e9)), "must be whole years")
+})
+
+test_that("nbacStartYear is one whole year", {
+  expect_identical(checkNbacStartYear(1972), 1972L)
+  expect_identical(checkNbacStartYear(1980L), 1980L)
+  expect_error(checkNbacStartYear(NA_integer_), "must be one whole year.*it is NA")
+  expect_error(checkNbacStartYear(c(1972L, 1980L)), "must be one whole year")
+  expect_error(checkNbacStartYear(integer(0)), "it is empty")
+  expect_error(checkNbacStartYear("1972"), "must be one whole year")
+  expect_error(checkNbacStartYear(Inf), "must be one whole year")
+  expect_error(checkNbacStartYear(1972.5), "must be one whole year")
 })

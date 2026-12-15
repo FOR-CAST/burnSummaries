@@ -151,6 +151,7 @@ The simulated area burned per year is the sum of the replicate's fire sizes over
 
 The observed rate is the area burned divided by the length of the record, years without fire included [@Li:2002].
 The record is the years set by `historicYears`, or else the first to the last year of the record itself.
+`historicYears` takes both years or neither: a window with one year set, or with its first year after its last, stops the run, as does an `nbacStartYear` of `NA` when the record is downloaded.
 Leaving out fire-free years at either end of a record would overstate the rate.
 
 Area burned varies greatly from year to year.
