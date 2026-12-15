@@ -421,7 +421,7 @@ InitMulti <- function(sim) {
   ## the observed record's window, the simulated regime's period, and the boundary between the observed
   ## record's sources when it is downloaded (supplied `firePolys` do not use it), checked before any file is read
   hy <- checkHistoricYears(P(sim)$historicYears)
-  ## the regime period's form and order here; its range when the summaries are made
+  ## the regime period's form and order here, and its range once `simTimes` is resolved, below
   checkRegimePeriod(P(sim)$regimePeriod)
   if (!exists("firePolys", envir(sim))) nbacStartYear <- checkNbacStartYear(P(sim)$nbacStartYear)
 
@@ -439,6 +439,8 @@ InitMulti <- function(sim) {
 
   ## assigned back: P(sim)$simTimes is read downstream, not just for padding
   P(sim)$simTimes <- resolveSimYears(P(sim)$simTimes, sim)
+  ## a regime period outside the run stops here, before the burn maps are read, not at the summaries
+  resolveRegimePeriod(P(sim)$regimePeriod, P(sim)$simTimes)
   pad <- padYears(P(sim)$simTimes)
 
   ## all reps have same flammable map

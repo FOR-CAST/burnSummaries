@@ -152,7 +152,9 @@ test_that("multi mode stops on a window with one year set, a reversed window, or
     reversed = list(list(historicYears = c(2010L, 1971L)), "first year comes after the last"),
     naBoundary = list(list(nbacStartYear = NA_integer_), "`nbacStartYear` must be one whole year"),
     halfRegime = list(list(regimePeriod = c(2L, NA)), "`regimePeriod` has one year set"),
-    reversedRegime = list(list(regimePeriod = c(5L, 2L)), "`regimePeriod` runs from 5 to 2")
+    reversedRegime = list(list(regimePeriod = c(5L, 2L)), "`regimePeriod` runs from 5 to 2"),
+    ## through 2.0.1.9006 this stopped only at the summaries, after the burn maps were written
+    outsideRegime = list(list(regimePeriod = c(2L, 9L)), "`regimePeriod` \\(2 to 9\\) is not within the simulation times 0 to 4")
   )
   for (nm in names(bad)) {
     out <- file.path(testPaths$outputPath, paste0("multi-bad-", nm)) ## runMultiDomain() writes its inputs here
