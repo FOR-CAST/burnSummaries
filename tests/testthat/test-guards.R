@@ -1,6 +1,7 @@
 ## Checks that turn a silent loss into an error or a warning: a single-mode run that cannot tell its
 ## replicate, a fire whose year is not a number, areas on a grid that is not in metres, fire sizes that
-## do not add up to the burns on the burn map, and an observed-record window or boundary it cannot use.
+## do not add up to the burns on the burn map, an observed-record window or boundary it cannot use, and a
+## summary or regime period with one year set.
 
 test_that("the replicate comes from `.rep`, else `reps` when it names one, else the last repNN in the path", {
   expect_identical(repIDFromRun(5L, 3L, "/out/rep07"), 5L)
@@ -69,4 +70,25 @@ test_that("nbacStartYear is one whole year", {
   expect_error(checkNbacStartYear("1972"), "must be one whole year")
   expect_error(checkNbacStartYear(Inf), "must be one whole year")
   expect_error(checkNbacStartYear(1972.5), "must be one whole year")
+})
+
+test_that("summaryPeriod and regimePeriod are both years or neither", {
+  ## each was read as unset through 2.0.1.9006, so the default period was used
+  expect_error(resolveSummaryPeriod(c(700L, NA), start = 0, end = 1000), "`summaryPeriod` has one year set")
+  expect_error(resolveSummaryPeriod(c(NA, 1000L), start = 0, end = 1000), "`summaryPeriod` has one year set")
+  expect_error(resolveSummaryPeriod(c(700, Inf), start = 0, end = 1000), "`summaryPeriod` must be whole years")
+  expect_error(resolveRegimePeriod(c(700L, NA), c(0L, 1000L)), "`regimePeriod` has one year set")
+  expect_error(resolveRegimePeriod(1L:3L, c(0L, 1000L)), "`regimePeriod` must be two years")
+  ## an empty value, or three NAs, is not "unset"
+  expect_error(resolveSummaryPeriod(integer(0), start = 0, end = 1000), "`summaryPeriod` must be two years, the first and last; it is empty")
+  expect_error(resolveRegimePeriod(c(NA, NA, NA), c(0L, 1000L)), "`regimePeriod` must be two years")
+  ## the message says what leaving each unset does
+  expect_error(resolveSummaryPeriod(c(700L, NA), start = 0, end = 1000), "neither for the last 30% of the run")
+  expect_error(resolveRegimePeriod(c(700L, NA), c(0L, 1000L)), "neither for the whole run")
+  expect_error(checkHistoricYears(c(1985L, NA)), "neither to use every year of the record")
+  ## unset, and set, as before
+  expect_identical(resolveRegimePeriod(c(NA_integer_, NA_integer_), c(0L, 1000L)), c(0L, 1000L))
+  expect_identical(resolveRegimePeriod(NA, c(0L, 1000L)), c(0L, 1000L))
+  expect_identical(resolveRegimePeriod(c(700, 1000), c(0L, 1000L)), c(700L, 1000L))
+  expect_identical(resolveSummaryPeriod(c(NA_integer_, NA_integer_), start = 0, end = 1000), c(700L, 1000L))
 })

@@ -76,7 +76,8 @@ defineModule(sim, list(
                     paste("(multi mode) first and last simulation year the simulated rows of",
                           "`burnSummaries_fireRegime.csv` cover: fires in the years after the first up to and",
                           "including the last, e.g. `c(700L, 1000L)` to leave out a run's transient.",
-                          "`NA` (the default) covers the whole run, `simTimes`.")),
+                          "`NA` (the default) covers the whole run, `simTimes`. Set both years or neither: one",
+                          "alone is an error.")),
     defineParameter("reps", "integer", 1L:10L, 1L, NA_integer_,
                     paste("in single mode, should be length 1 indicating the replicate id;",
                           "in multi mode, a vector of replicate IDs.")),
@@ -90,7 +91,8 @@ defineModule(sim, list(
     defineParameter("summaryPeriod", "integer", c(NA_integer_, NA_integer_), NA, NA,
                     paste("lower and upper end of the range of simulation times used for summary analyses.",
                           "`NA` (the default) means the last 30% of the run, which is years 700 to 1000 of a",
-                          "1000-year run; a run shorter than 1000 years gets a message with the period chosen.")),
+                          "1000-year run; a run shorter than 1000 years gets a message with the period chosen.",
+                          "Set both or neither: one alone is an error.")),
     defineParameter(".plots", "character", "png", NA, NA,
                     "Used by `Plots` function, which can be optionally used here."),
     defineParameter(".plotInitialTime", "numeric", start(sim), NA, NA,
@@ -345,13 +347,14 @@ summaryTimes <- function(period, interval) seq(period[1], period[2], by = interv
 #'
 #' `NA` means the last 30% of the run: years 700 to 1000 of a 1000-year run, and the last 30% of a
 #' shorter one (a run longer than 1000 years still uses 700 to 1000). A period outside the run is
-#' an error.
+#' an error, and so is one with one year set, or that is not two whole years (checkYearPair()).
 #'
 #' @param period The `summaryPeriod` parameter, length 2, `NA` for the default.
 #' @param start,end Start and end times of the simulation.
 #'
 #' @return An integer vector of length 2.
 resolveSummaryPeriod <- function(period, start, end) {
+  period <- checkYearPair(period, "summaryPeriod", "for the last 30% of the run")
   if (anyNA(period)) {
     runLength <- end - start
     period <- if (runLength >= 1000) start + c(700L, 1000L) else c(start + round(0.7 * runLength), end)
@@ -414,9 +417,11 @@ InitSingle <- function(sim) {
 }
 
 InitMulti <- function(sim) {
-  ## the observed record's window, and the boundary between its sources when it is downloaded (supplied
-  ## `firePolys` do not use it), checked before any file is read
+  ## the observed record's window, the simulated regime's period, and the boundary between the observed
+  ## record's sources when it is downloaded (supplied `firePolys` do not use it), checked before any file is read
   hy <- checkHistoricYears(P(sim)$historicYears)
+  ## the regime period is resolved against the run when the summaries are made; its form is checked here
+  checkYearPair(P(sim)$regimePeriod, "regimePeriod", "for the whole run")
   if (!exists("firePolys", envir(sim))) nbacStartYear <- checkNbacStartYear(P(sim)$nbacStartYear)
 
   ## check for necessary output files -----------------------------------------------
@@ -978,19 +983,8 @@ checkMetreGrid <- function(r) {
 ## default). Through 2.0.1.9006 a window with one year set was read as unset, and one whose first year came
 ## after its last was a record with no fire, both without a word; now each stops.
 checkHistoricYears <- function(historicYears) {
-  if (all(is.na(historicYears))) return(c(NA_integer_, NA_integer_))
-  shown <- paste(historicYears, collapse = ", ")
-  if (length(historicYears) != 2L) {
-    stop("burnSummaries: `historicYears` must be two years, the first and last of the observed record; it is ",
-         shown, ".")
-  }
-  if (anyNA(historicYears)) {
-    stop("burnSummaries: `historicYears` has one year set (", shown, "). Set both, or neither to use every ",
-         "year of the record.")
-  }
-  if (!all(isWholeYear(historicYears))) {
-    stop("burnSummaries: `historicYears` must be whole years; it is ", shown, ".")
-  }
+  historicYears <- checkYearPair(historicYears, "historicYears", "to use every year of the record")
+  if (anyNA(historicYears)) return(historicYears)
   if (historicYears[1] > historicYears[2]) {
     stop("burnSummaries: `historicYears` runs from ", historicYears[1], " to ", historicYears[2],
          ": the first year comes after the last.")
@@ -1006,6 +1000,25 @@ checkNbacStartYear <- function(nbacStartYear) {
          if (length(nbacStartYear)) paste(nbacStartYear, collapse = ", ") else "empty", ".")
   }
   as.integer(nbacStartYear)
+}
+
+## The parameter `name`, a pair of years, as two integers, or `c(NA, NA)` when it is unset (`NA` or
+## `c(NA, NA)`, the default of `historicYears`, `summaryPeriod` and `regimePeriod`). One year set alone stops:
+## each was read as unset through 2.0.1.9006, so the default was used without a word. So does a value that is
+## not two whole years, an empty one included. `unset` says what leaving it unset does, for the message.
+checkYearPair <- function(x, name, unset) {
+  if (length(x) %in% 1:2 && all(is.na(x))) return(c(NA_integer_, NA_integer_))
+  shown <- if (length(x)) paste(x, collapse = ", ") else "empty"
+  if (length(x) != 2L) {
+    stop("burnSummaries: `", name, "` must be two years, the first and last; it is ", shown, ".")
+  }
+  if (anyNA(x)) {
+    stop("burnSummaries: `", name, "` has one year set (", shown, "). Set both, or neither ", unset, ".")
+  }
+  if (!all(isWholeYear(x))) {
+    stop("burnSummaries: `", name, "` must be whole years; it is ", shown, ".")
+  }
+  as.integer(x)
 }
 
 ## Which of `x` are whole numbers that as.integer() keeps: not `NA`, infinite, fractional or out of the integer
@@ -1047,6 +1060,7 @@ firesFromPieces <- function(fireSizes, copy = TRUE) {
 
 ## The years the simulated fire regime covers: `regimePeriod` when set, else the whole run, `simTimes`.
 resolveRegimePeriod <- function(regimePeriod, simTimes) {
+  regimePeriod <- checkYearPair(regimePeriod, "regimePeriod", "for the whole run")
   if (anyNA(regimePeriod)) return(simTimes)
   if (regimePeriod[1] >= regimePeriod[2] || regimePeriod[1] < simTimes[1] || regimePeriod[2] > simTimes[2]) {
     stop("regimePeriod ", regimePeriod[1], " to ", regimePeriod[2], " is not within the simulation times ",
