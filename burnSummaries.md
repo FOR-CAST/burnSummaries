@@ -1,7 +1,7 @@
 ---
 title: "burnSummaries Manual"
-subtitle: "v.2.0.1.9005"
-date: "Last updated: 2026-12-14"
+subtitle: "v.2.0.1.9006"
+date: "Last updated: 2026-12-16"
 output:
   bookdown::html_document2:
     toc: true
@@ -27,7 +27,7 @@ always_allow_html: true
 
 (ref:percent) %
 
-[![module-version-Badge](figures/moduleVersionBadge.png)](https://github.com/PredictiveEcology/burnSummaries/commit/5188236a659c847f81f8a4856f6e7eef842070ea)
+[![module-version-Badge](figures/moduleVersionBadge.png)](https://github.com/PredictiveEcology/burnSummaries/commit/8797974a5772956ce4a66d0122b137a710d108d3)
 
 [![Issues-badge](figures/issuesBadge.png)](https://github.com/PredictiveEcology/burnSummaries/issues)
 
@@ -64,6 +64,8 @@ It runs in one of two modes (parameter `mode`):
   It then tabulates the fire regime of each replicate and of the observed record (number of fires, area burned per year and largest fire), and the fire in each block of `summaryInterval` years.
 
 The observed record is the National Burned Area Composite (NBAC) perimeters from `nbacStartYear` (1972) on, and the National Fire Database (NFDB) polygons for earlier years.
+The NFDB polygons before 1972 are a separate archive, of perimeters mapped mostly from the air, which overestimate area burned.
+They are downloaded, into `NFDB_poly_pre1972` in the input folder, only when `historicYears` is set and starts before 1972 (and before `nbacStartYear`); with `historicYears` unset, the observed record starts in 1972.
 
 ### Fire-regime metrics
 
@@ -285,7 +287,7 @@ In multi mode, `reps` lists the replicates, `simTimes` gives the start and end o
    <td style="text-align:left;"> NA, NA </td>
    <td style="text-align:left;"> NA </td>
    <td style="text-align:left;"> NA </td>
-   <td style="text-align:left;"> (multi mode) first and last year of the observed fire record used for the historic mean annual burn map and the observed row of the fire regime table, e.g. `c(1985L, 2024L)`. `NA` (the default) uses every year the record holds. </td>
+   <td style="text-align:left;"> (multi mode) first and last year of the observed fire record used for the historic mean annual burn map and the observed row of the fire regime table, e.g. `c(1985L, 2024L)`. `NA` (the default) uses every year the record holds; a downloaded record then starts in 1972, as the NFDB polygons before 1972 are downloaded only for a window that starts before then. </td>
    <td style="text-align:left;"> TRUE </td>
   </tr>
   <tr>
