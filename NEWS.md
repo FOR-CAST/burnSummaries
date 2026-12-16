@@ -1,5 +1,13 @@
 # burnSummaries (development version)
 
+* Multi mode can include the NFDB polygons before 1972 in the observed fire record again (2.0.1.9006): they are
+  downloaded when `historicYears` is set and starts before 1972 (and before `nbacStartYear`). They are a separate
+  archive, which `fireregimetools::fetch_nfdb_polys()` fetches only with `include_pre1972 = TRUE`; since 1.0.2 the
+  module has read only the 1972-onward archive, so the NFDB backfill of the years before `nbacStartYear` (1972 by
+  default) was empty whatever the window. The archive goes to `NFDB_poly_pre1972` in the input folder
+  (`pre1972_dest`, so `reqdPkgs` needs fireregimetools 0.1.2.9003 or later). A run that leaves `historicYears` unset
+  is unchanged: its observed record starts in 1972, because those perimeters, mapped mostly from the air,
+  overestimate area burned. Supplied `firePolys` are unchanged too.
 * Breaking: multi mode no longer creates `sim$fireSizes`, the fire sizes of every replicate in one table, and
   `fireSizes` is removed from the module's outputs (2.0.1.9005), so the next release is 3.0.0. The table is still written
   in full, as `burnSummaries_fireSizes_allReps.csv`.
